@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-05c",
+    "version": "3.31",
+    "date": "05.12.2026",
+    "title": "Frischere Live-Daten",
+    "neu": [],
+    "geaendert": [
+      "Live-Daten: Verspätungen und Positionen kommen bis zu einer Minute frischer an. Bisher lieferte der Zwischenspeicher vor dem Server oft noch den vorigen Stand aus"
+    ]
+  },
+  {
     "id": "2026-12-05b",
     "version": "3.30",
     "date": "05.12.2026",
