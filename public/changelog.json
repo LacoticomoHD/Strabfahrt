@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-05a",
+    "version": "3.29",
+    "date": "05.12.2026",
+    "title": "Verbindungen übersichtlicher",
+    "neu": [],
+    "geaendert": [
+      "Verbindungssuche: Jede Fahrt steht jetzt in einem Block in der Farbe ihrer Linie. Beim Umstieg beginnt ein neuer Block in der Farbe der nächsten Linie",
+      "Verbindungssuche: Nur die gewählte Verbindung ist ausgeklappt. Die anderen zeigen Zeiten, die Linienfolge (z. B. 6 › S1) und die Prognose, Antippen klappt sie auf",
+      "Nach „Früher“ oder „Später“ springt die Liste an den Anfang der neuen Ergebnisse"
+    ]
+  },
+  {
     "id": "2026-11-28d",
     "version": "3.28",
     "date": "28.11.2026",

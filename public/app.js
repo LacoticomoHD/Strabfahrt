@@ -2701,6 +2701,8 @@ function renderRoutePanel(autorun = false) {
     status.textContent = state.journeys.length ? `${state.journeys.length} Verbindung${state.journeys.length > 1 ? 'en' : ''}${state.rt.active ? ', mit Live-Prognose für Ankunft und Umstiege' : ' nach Fahrplan (Soll)'}${state.routeAcc ? ', nur barrierefreie Fahrten' : ''}` : `Keine Verbindung in den nächsten 5 Stunden gefunden${state.routeAcc ? ' (nur barrierefreie Fahrten)' : ''}.`;
     renderJourneys(results);
     scheduleHash();
+    // Neue Liste: zum Anfang der Ergebnisse, damit man nicht mitten in anderen Verbindungen landet
+    if (status.isConnected) status.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const go = el('button', { class: 'chip go', type: 'button' }, 'Suchen');
   go.addEventListener('click', search);
@@ -3215,15 +3217,43 @@ function updateRide(force = false) {
   box.hidden = false;
 }
 
+function fitJourney(j) {
+  const pts = j.legs.flatMap((l) => (l.type === 'ride' ? l.stops.map((i) => [state.stops[i][2], state.stops[i][3]]) : [legPoint(l, 'from'), legPoint(l, 'to')]));
+  if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 16 });
+}
+
 function renderJourneys(container) {
   journeyBox = container;
   container.replaceChildren();
+  // Nur eine Verbindung ausgeklappt (die gewählte, sonst die erste), die anderen kompakt mit ihren Linien
+  const open = state.journeys.includes(state.journey) ? state.journey : state.journeys[0];
   state.journeys.forEach((j) => {
-    const card = el('div', { class: 'jcard', role: 'button', tabindex: '0', 'aria-pressed': String(state.journey === j) });
+    const card = el('div', { class: `jcard${j === open ? ' open' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(state.journey === j), 'aria-expanded': String(j === open) });
     // Dauer passend zu den angezeigten Uhrzeiten (volle Minuten), mindestens 1 min
     const mins = Math.max(j.arr > j.start ? 1 : 0, Math.floor(j.arr / 60) - Math.floor(j.start / 60));
     card.append(el('div', { class: 'jh' }, `${hhmm(j.start)} → ${hhmm(j.arr)}`, el('span', { class: 'sub' }, ` · ${mins} min · ${j.transfers === 0 ? 'direkt' : `${j.transfers} Umstieg${j.transfers > 1 ? 'e' : ''}`}`)));
+    // Linienfolge, z. B. 6 › S1, damit man die Verbindungen auch eingeklappt auseinanderhält
+    const chain = el('div', { class: 'jchain' });
+    j.legs.filter((l) => l.type === 'ride').forEach((l, i) => {
+      if (i) chain.append(el('span', { class: 'sep' }, '›'));
+      chain.append(pill(l.line, routeStyle([l.line, l.routeType, l.color, l.textColor])));
+    });
+    if (!j.legs.some((l) => l.type === 'ride')) chain.append(el('span', { class: 'sub' }, '🚶 nur Fußweg'));
+    card.append(chain);
     card.append(forecastBox(j));
+    if (j !== open) {
+      card.append(el('div', { class: 'sub jmore' }, 'Antippen für Details'));
+      const expand = () => {
+        state.journey = j; renderJourneys(container); fitJourney(j);
+        // Die aufgeklappte Verbindung oben ins Bild holen, sonst springt der Inhalt unter dem Finger weg
+        const o = container.querySelector('.jcard.open');
+        if (o) o.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      };
+      card.addEventListener('click', expand);
+      card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') expand(); });
+      container.append(card);
+      return;
+    }
     let prevArr = null; // erwartete Ankunft der vorigen Fahrt (mit Live-Verspätung)
     let walkSecs = 0;
     let prevStop = null;
@@ -3244,7 +3274,10 @@ function renderJourneys(container) {
         card.append(el('div', { class: 'leg walk' }, text));
       } else {
         const style = routeStyle([leg.line, leg.routeType, leg.color, leg.textColor]);
-        card.append(el('div', { class: 'leg' },
+        const block = el('div', { class: 'leg ride' });
+        block.style.setProperty('--lc', style.bg);
+        card.append(block);
+        block.append(el('div', {},
           pill(leg.line, style, () => openLine(leg.line)), ' ',
           el('span', {}, depTime({ t: leg.dep, trip: leg.trip }), ` ${state.stops[leg.from][1]}`),
           rtOf(leg.trip).canceled ? el('div', { class: 'sub warn' }, '⚠ Diese Fahrt fällt aus') : '',
@@ -3264,8 +3297,7 @@ function renderJourneys(container) {
     card.append(el('div', { class: 'chips' }, rideBtn, ics), note);
     const pick = () => {
       state.journey = j;
-      const pts = j.legs.flatMap((l) => (l.type === 'ride' ? l.stops.map((i) => [state.stops[i][2], state.stops[i][3]]) : [legPoint(l, 'from'), legPoint(l, 'to')]));
-      map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 16 });
+      fitJourney(j);
       renderJourneys(container);
     };
     card.addEventListener('click', pick);
