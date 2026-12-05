@@ -451,3 +451,22 @@ tr.skipped td .stop, tr.skipped td.t { text-decoration: line-through; }
 .jcard .jmore { margin-top: 2px; }
 .jcard.open { border-width: 2px; }
 .leg.ride { border-left: 5px solid var(--lc); background: color-mix(in srgb, var(--lc) 16%, transparent); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+
+/* Startbildschirm Handy (Variante 2): große Suchleiste mit Route-Knopf darin, Schnellwahl darunter,
+   rechts nur noch Standort und Optionen, unten in Daumennähe. Am Computer bleibt alles wie bisher. */
+#quick { display: none; }
+@media (max-width: 700px) {
+  #top { flex-direction: column; align-items: stretch; gap: 8px; }
+  #searchbox { flex: none; width: 100%; }
+  #search { height: 46px; border-radius: 23px; padding: 0 56px 0 18px; font-size: 16px; }
+  #btn-route { position: absolute; top: 5px; right: 5px; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 18px; display: grid; place-items: center; z-index: 2; }
+  #quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #quick::-webkit-scrollbar { display: none; }
+  #quick button { flex: none; border: 0; border-radius: 16px; padding: 7px 13px; font: inherit; font-size: 14px; background: var(--bg); color: var(--fg); box-shadow: var(--shadow); cursor: pointer; }
+  /* Während der Suche stört die Schnellwahl unter der Trefferliste */
+  #top:has(#results:not([hidden])) #quick { display: none; }
+  #tools #btn-favs, #tools #btn-nearby, #tools #btn-lines { display: none; }
+  #tools { top: auto; bottom: calc(var(--sab) + var(--bar-h, 0px) + 44px); }
+  .leaflet-control-zoom { display: none; }
+  #ride { top: calc(112px + var(--sat)); right: calc(10px + var(--sar)); }
+}

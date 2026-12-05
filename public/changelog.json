@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-05b",
+    "version": "3.30",
+    "date": "05.12.2026",
+    "title": "Neuer Startbildschirm",
+    "neu": [],
+    "geaendert": [
+      "Handy: Größere Suchleiste, der Route-Knopf ⇄ sitzt jetzt direkt darin",
+      "Handy: Darunter eine Zeile mit „Favoriten“, „In der Nähe“ und „Linien“, beschriftet statt nur mit Zeichen",
+      "Handy: Rechts bleiben nur „Mein Standort“ und „Optionen“, jetzt unten in Daumennähe. Die Zoom-Knöpfe entfallen, gezoomt wird mit zwei Fingern",
+      "Am Computer bleibt alles wie bisher"
+    ]
+  },
+  {
     "id": "2026-12-05a",
     "version": "3.29",
     "date": "05.12.2026",

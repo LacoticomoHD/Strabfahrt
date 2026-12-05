@@ -3308,6 +3308,11 @@ function renderJourneys(container) {
 
 $('btn-route').addEventListener('click', () => (state.list === 'route' ? closePanel() : openRoute()));
 
+// Schnellwahl unter der Suche (Handy): löst die gleichnamigen Knöpfe aus, damit es nur einen Ablauf gibt
+document.querySelectorAll('#quick button[data-for]').forEach((b) => {
+  b.addEventListener('click', () => { const t = $(b.dataset.for); if (t) t.click(); });
+});
+
 // ---------- Haltestellengruppen ----------
 
 const getGroups = () => {
