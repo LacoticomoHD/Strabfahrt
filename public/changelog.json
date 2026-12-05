@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-05d",
+    "version": "3.32",
+    "date": "05.12.2026",
+    "title": "Doppeltraktion melden",
+    "neu": [
+      "Fahrzeugfenster: Neuer Knopf „🚃🚃 Fährt in Doppeltraktion“. Weder KVV noch gtfs.de melden, wie viele Fahrzeuge gekoppelt sind. Wer in der Bahn sitzt, kann es melden, dann steht sie bei allen als „2×“ auf der Karte. Die App merkt es sich für diese Fahrt und zeigt sie an den Folgetagen als „~2×“. Ist eine Bahn fälschlich doppelt angezeigt, lässt sich „Nur ein Fahrzeug“ melden"
+    ],
+    "geaendert": []
+  },
+  {
     "id": "2026-12-05c",
     "version": "3.31",
     "date": "05.12.2026",

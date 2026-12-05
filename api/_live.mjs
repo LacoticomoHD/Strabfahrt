@@ -45,15 +45,43 @@ export async function readStats() {
 let learnedUnits = {};
 const UNITS_LIVE_MS = 3 * 3600 * 1000;
 /** Fahrzeugzahl für die Karte: u = live vom KVV (letzte 3 Std.), ul = gelernt aus früheren Tagen. */
+// Fahrgäste melden die Fahrzeugzahl ("Doppeltraktion" oder "nur ein Fahrzeug"), weil weder KVV noch gtfs.de sie liefern.
+// Heute: Fahrt -> { n, at, by: Set } (gilt 6 Std.). Gelernt für Folgetage: Fahrt -> [n, Zeitpunkt], mit der Statistik gespeichert.
+const crowdUnitsToday = new Map();
+let crowdUnits = {};
+const unitBudget = new Map(); // Absender -> [Zeitpunkte]
+
+export function reportUnits(trip, n, who) {
+  const now = Date.now();
+  for (const [w, ts] of unitBudget) if (now - ts[ts.length - 1] > 3600 * 1000) unitBudget.delete(w);
+  const b = (unitBudget.get(who) || []).filter((t) => now - t < 3600 * 1000);
+  if (b.length >= 20) return { ok: false, error: 'Zu viele Meldungen, bitte später wieder' };
+  b.push(now); unitBudget.set(who, b);
+  const e = crowdUnitsToday.get(trip);
+  if (e && now - e.at < 6 * 3600 * 1000 && e.n === n) e.by.add(who);
+  crowdUnitsToday.set(trip, { n, at: now, by: e && e.n === n ? e.by : new Set([who]) });
+  if (n > 1) crowdUnits[trip] = [n, now]; else delete crowdUnits[trip];
+  if (crowdUnitsToday.size > 5000) crowdUnitsToday.delete(crowdUnitsToday.keys().next().value);
+  return { ok: true, n };
+}
+
 export function unitsForMap() {
   const now = Date.now();
   const u = {};
   for (const [trip, v] of unitsSeen) {
     if (now - v.at > UNITS_LIVE_MS) continue;
-    if (v.n > 1) { u[trip] = v.n; learnedUnits[trip] = v.n; } else delete learnedUnits[trip];
+    // Der KVV meldet sonst immer 1, das sagt über Kopplung nichts: nur echte Mehrfachmeldungen zählen
+    if (v.n > 1) { u[trip] = v.n; learnedUnits[trip] = v.n; }
+  }
+  // Fahrgast-Meldung von heute geht vor
+  const todaySingle = new Set();
+  for (const [trip, v] of crowdUnitsToday) {
+    if (now - v.at > 6 * 3600 * 1000) { crowdUnitsToday.delete(trip); continue; }
+    if (v.n > 1) u[trip] = v.n; else { delete u[trip]; todaySingle.add(trip); }
   }
   const ul = {};
-  for (const [trip, n] of Object.entries(learnedUnits)) if (!(trip in u) && !(unitsSeen.has(trip) && now - unitsSeen.get(trip).at <= UNITS_LIVE_MS)) ul[trip] = n;
+  for (const [trip, n] of Object.entries(learnedUnits)) if (!(trip in u) && !todaySingle.has(trip)) ul[trip] = n;
+  for (const [trip, v] of Object.entries(crowdUnits)) if (!(trip in u) && !todaySingle.has(trip) && now - v[1] < 60 * 86400 * 1000) ul[trip] = v[0];
   return { u, ul };
 }
 
@@ -118,7 +146,7 @@ async function saveStats(rt) {
   rt.flushStats();
   const { put } = await import('@vercel/blob');
   const hits = mergedHits(maxHits(remote ? remote.hits : null, savedHits));
-  const body = JSON.stringify({ savedAt: Date.now(), stats: rt.stats, seen: [...rt.seen], hits, st: rt.stationStats, un: learnedUnits, rl2: runsToSave(rt.runLearn) });
+  const body = JSON.stringify({ savedAt: Date.now(), stats: rt.stats, seen: [...rt.seen], hits, st: rt.stationStats, un: learnedUnits, cu: crowdUnits, rl2: runsToSave(rt.runLearn) });
   await put(STATS_PATH, body, { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60 });
   lastSave = Date.now();
   savedHits = hits;
@@ -135,6 +163,8 @@ function mergeRemote(rt, remote) {
   for (const [k, e] of Object.entries(remote.rl2 || {})) if (!rt.runLearn[k] || rt.runLearn[k][1] < e[1]) rt.runLearn[k] = e;
   // Gelernte Doppeltraktionen: eigene neuere Werte behalten
   if (remote.un) learnedUnits = { ...remote.un, ...learnedUnits };
+  // Fahrgast-Meldungen: je Fahrt die neuere
+  for (const [k, v] of Object.entries(remote.cu || {})) if (!crowdUnits[k] || crowdUnits[k][1] < v[1]) crowdUnits[k] = v;
   // Haltestellen: je Tag und Haltestelle den Stand mit mehr gezählten Abfahrten nehmen (zwei Instanzen zählen dasselbe)
   for (const [d, sts] of Object.entries(remote.st || {})) {
     const own = (rt.stationStats[d] = rt.stationStats[d] || {});

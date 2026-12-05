@@ -1490,6 +1490,7 @@ async function lineStats() {
 }
 
 const reportSent = new Map(); // Fahrt-ID -> Zeitpunkt der eigenen Meldung
+const unitsSent = new Map(); // Fahrt-ID -> Zeitpunkt der eigenen Meldung zur Fahrzeugzahl
 
 function renderVehiclePanel() {
   const trip = state.selected;
@@ -1557,6 +1558,29 @@ function renderVehiclePanel() {
       } catch (e) { rb.disabled = false; rb.textContent = `Nicht gesendet (${e.message}), nochmal versuchen`; }
     });
     chips.append(rb);
+    // Doppeltraktion melden: weder KVV noch gtfs.de kennen die Zahl der gekoppelten Fahrzeuge
+    const un = unitsOf(trip.id);
+    const isMulti = un.n > 1;
+    const uSent = unitsSent.get(trip.id);
+    const uDone = uSent && Date.now() - uSent < 300000;
+    const label = isMulti ? '🚃 Nur ein Fahrzeug? Melden' : '🚃🚃 Fährt in Doppeltraktion';
+    const ub = el('button', { class: 'chip', type: 'button', ...(uDone ? { disabled: '' } : {}), title: 'Für alle: die Bahn wird dann mit der richtigen Zahl an Fahrzeugen gezeigt. Die App merkt sich das auch für die nächsten Tage.' }, uDone ? '✓ Danke für die Meldung' : label);
+    let uArmed = false;
+    ub.addEventListener('click', async () => {
+      if (!uArmed) { uArmed = true; ub.textContent = 'Wirklich melden? Nochmal tippen'; setTimeout(() => { if (ub.isConnected && uArmed) { uArmed = false; ub.textContent = label; } }, 5000); return; }
+      uArmed = false; ub.disabled = true; ub.textContent = 'Wird gemeldet …';
+      const n = isMulti ? 1 : 2;
+      try {
+        const url = `${state.rtBase ? state.rtBase.replace(/\/$/, '') : ''}/api/units?id=${encodeURIComponent(trip.id)}&n=${n}`;
+        const j = await (await fetch(url, { method: 'POST' })).json();
+        if (!j.ok) throw new Error(j.error || 'Fehler');
+        unitsSent.set(trip.id, Date.now());
+        state.units.set(trip.id, { n, live: true });
+        needsDraw = true;
+        renderVehiclePanel();
+      } catch (e) { ub.disabled = false; ub.textContent = `Nicht gesendet (${e.message}), nochmal versuchen`; }
+    });
+    chips.append(ub);
   }
   body.append(chips);
 
