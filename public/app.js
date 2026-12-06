@@ -697,6 +697,8 @@ function locate(trip, now, noCursor = false) {
 }
 
 // Wohin das verfolgte Fahrzeug kommt: Mitte des freien Kartenbereichs, nicht unter Fenster, Kopfzeile oder Leiste
+const followCam = { id: null, t: null }; // geglätteter Zielpunkt der Kamera beim Folgen
+
 function followTarget(size) {
   const m = map.getContainer().getBoundingClientRect();
   let x0 = 0; let x1 = size.x; let y0 = 0; let y1 = size.y;
@@ -844,11 +846,20 @@ function drawFrame() {
   document.body.classList.toggle('following', Boolean(state.follow));
   if (followPos) {
     const c = map.latLngToContainerPoint([followPos.lat, followPos.lon]);
-    const t = followTarget(size);
+    // Zielpunkt weich nachführen: ändert sich der freie Bereich kurz (Fenster wird neu aufgebaut, Leisten blenden ein),
+    // springt die Karte sonst für einen Augenblick mit
+    const raw = followTarget(size);
+    const prev = followCam.id === state.follow ? followCam.t : null;
+    const t = prev ? { x: prev.x + (raw.x - prev.x) * 0.12, y: prev.y + (raw.y - prev.y) * 0.12 } : raw;
+    followCam.id = state.follow; followCam.t = t;
     const dx = c.x - t.x;
     const dy = c.y - t.y;
-    if (Math.hypot(dx, dy) > 1.5) map.panBy([dx, dy], { animate: false });
-  }
+    if (Math.hypot(dx, dy) > 1.5) {
+      map.panBy([dx, dy], { animate: false });
+      // Die Fahrzeuge dieses Bildes wurden vor dem Verschieben berechnet: mitverschieben, sonst springen sie kurz weg
+      for (const v of out) { v.x -= dx; v.y -= dy; }
+    }
+  } else followCam.id = null;
 
   drawOverlays();
   if (state.selected) drawRoute(state.selected);

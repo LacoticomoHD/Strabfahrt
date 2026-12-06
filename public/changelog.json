@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-06a",
+    "version": "3.33",
+    "date": "06.12.2026",
+    "title": "Ruhigeres Folgen",
+    "neu": [],
+    "geaendert": [
+      "Fahrzeug folgen: Die Bahn sprang manchmal für einen Augenblick neben die Strecke und zurück. Behoben: Die Karte führt jetzt weich nach, und die Bahn bleibt beim Nachführen an ihrem Platz"
+    ]
+  },
+  {
     "id": "2026-12-05d",
     "version": "3.32",
     "date": "05.12.2026",
