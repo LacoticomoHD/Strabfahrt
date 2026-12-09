@@ -470,3 +470,7 @@ tr.skipped td .stop, tr.skipped td.t { text-decoration: line-through; }
   .leaflet-control-zoom { display: none; }
   #ride { top: calc(112px + var(--sat)); right: calc(10px + var(--sar)); }
 }
+
+/* Gleiswechsel laut KVV */
+.bay.changed { color: #e65100; font-weight: 600; }
+:root[data-theme="dark"] .bay.changed { color: #ffb74d; }

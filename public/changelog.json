@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-09a",
+    "version": "3.34",
+    "date": "09.12.2026",
+    "title": "Gleise am Bahnhof",
+    "neu": [
+      "Gleisangaben: An Bahnhöfen wie Karlsruhe Hbf oder Pforzheim Hbf steht jetzt das Gleis, auch bei RE, RB, IC und S-Bahn. Die Angabe kommt live vom KVV und erscheint an der Haltestelle, auf der Tafel, im Fahrzeugfenster und in der Verbindungssuche beim Einstieg",
+      "Gleiswechsel: Weicht das Gleis vom Fahrplan ab, ist es orange hervorgehoben"
+    ],
+    "geaendert": []
+  },
+  {
     "id": "2026-12-06a",
     "version": "3.33",
     "date": "06.12.2026",

@@ -479,6 +479,18 @@ function demoDelay(id) {
 
 // KVV-Echtzeit (TRIAS) je Station: genauer, hat Vorrang, solange sie frisch ist (90 s)
 state.kvv = new Map(); // trip -> { delay, canceled, at }
+// Gleis/Steig laut KVV je Fahrt und Station ("Fahrt|Station" -> "3"). Der Fahrplan kennt bei Zügen am Hauptbahnhof oft kein Gleis.
+state.bays = new Map();
+const bayKey = (trip, stopIdx) => `${trip}|${state.stops[stopIdx] && state.stops[stopIdx][4] >= 0 ? state.stops[stopIdx][4] : stopIdx}`;
+// Steig- bzw. Gleisangabe für eine Abfahrt: KVV-Angabe vor Fahrplan, Gleiswechsel hervorgehoben
+function platformLabel(trip, stopIdx, planned, type, withDot = false) {
+  const kvv = state.bays.get(bayKey(trip, stopIdx));
+  const p = kvv || planned;
+  if (!p) return '';
+  const word = type === 2 || /^\d+$/.test(p) && type !== 3 && type !== 0 ? 'Gleis' : 'Steig';
+  const changed = kvv && planned && kvv !== planned;
+  return el('span', { class: changed ? 'bay changed' : 'bay', ...(changed ? { title: `Geändert, laut Fahrplan ${word} ${planned}` } : {}) }, `${word} ${p}${withDot ? ' · ' : ''}`);
+}
 function kvvOf(tripId) {
   const k = state.kvv.get(tripId);
   return k && Date.now() - k.at < 90000 ? k : null;
@@ -1613,7 +1625,7 @@ function renderVehiclePanel() {
     const goal = i > 0 ? el('button', { class: 'goal', type: 'button', title: 'Als Ziel verfolgen', 'aria-label': `Ankunft in ${s2[1]} verfolgen` }, '🎯') : '';
     if (goal) goal.addEventListener('click', () => { state.target = state.target && state.target.idx === i ? null : { trip: trip.id, idx: i }; renderVehiclePanel(); });
     const ist = el('td', { class: 'ist' }, '');
-    const tr = el('tr', { class: skipsStop(trip.id, si) ? 'skipped' : '', ...(skipsStop(trip.id, si) ? { title: 'Heute ausgelassen' } : {}) }, el('td', { class: 't' }, hhmm(i === 0 ? dep : arr)), ist, el('td', {}, link), el('td', { class: 'r' }, s2[5] ? `Steig ${s2[5]} ` : '', goal));
+    const tr = el('tr', { class: skipsStop(trip.id, si) ? 'skipped' : '', ...(skipsStop(trip.id, si) ? { title: 'Heute ausgelassen' } : {}) }, el('td', { class: 't' }, hhmm(i === 0 ? dep : arr)), ist, el('td', {}, link), el('td', { class: 'r' }, platformLabel(trip.id, si, s2[5], route[1]), ' ', goal));
     rows.push({ tr, dep, arr, ist });
     table.append(tr);
   });
@@ -1864,6 +1876,8 @@ async function renderStation() {
         for (const [t, v] of Object.entries(k.d)) state.kvv.set(t, { delay: v, canceled: false, at });
         for (const t of k.c || []) state.kvv.set(t, { ...(state.kvv.get(t) || {}), canceled: true, at });
         for (const [t, n] of Object.entries(k.u || {})) state.kvv.set(t, { ...(state.kvv.get(t) || {}), units: n, at });
+        for (const [t, b] of Object.entries(k.bay || {})) state.bays.set(bayKey(t, index), String(b));
+        if (state.bays.size > 5000) state.bays.delete(state.bays.keys().next().value);
         kvvUsed = k.matched > 0 ? ({ mobidata: 'MobiData BW', 'kvv+mobidata': 'KVV + MobiData BW' }[k.source] || 'KVV') : false;
       }
     } catch { /* nur gtfs.de */ }
@@ -1945,7 +1959,7 @@ async function renderStation() {
       ptable.append(el('tr', {},
         el('td', { class: 't' }, depTime(d, r)),
         el('td', {}, pill(d.line, style, () => openLine(d.line)), ' ', cleanHeadsign(d.line, d.headsign), accessible(d.flags) ? ' ♿' : ''),
-        el('td', { class: 'r' }, d.platform ? `Steig ${d.platform} · ` : '', status)));
+        el('td', { class: 'r' }, platformLabel(d.trip, d.stop, d.platform, d.type, true), status)));
     }
     body.append(ptable);
     body.append(el('div', { class: 'sub pastnote' }, 'Ist-Zeiten liefern KVV und MobiData BW nur für etwa die letzten 2 Stunden. „keine Ist-Zeit“ heißt: nicht mehr bekannt oder ohne Live-Daten gefahren.'));
@@ -1960,7 +1974,7 @@ async function renderStation() {
       table.append(el('tr', {},
         el('td', { class: 't' }, depTime(d)),
         el('td', {}, pill(d.line, style, () => openLine(d.line)), ' ', cleanHeadsign(d.line, d.headsign), unitsBadge(d.trip), isDetour(d.headsign) ? ' ⚠' : '', accessible(d.flags) ? ' ♿' : ''),
-        el('td', { class: 'r' }, d.platform ? `Steig ${d.platform} · ` : '', depWhen(d, base, state.sim), ' ',
+        el('td', { class: 'r' }, platformLabel(d.trip, d.stop, d.platform, d.type, true), depWhen(d, base, state.sim), ' ',
           bellButton({ key: alarmKey('dep', d.trip, index), kind: 'dep', trip: d.trip, stopId: s[0], stopName: s[1], line: d.line, dest: cleanHeadsign(d.line, d.headsign), planned: toUnix(base + d.t) }))));
     }
     body.append(table);
@@ -2536,7 +2550,7 @@ async function renderBoard() {
         el('span', { class: 'bt' }, boardTime(d)),
         pill(d.line, routeStyle([d.line, d.type, d.color, d.textColor])),
         el('span', { class: 'bh2' }, cleanHeadsign(d.line, d.headsign), unitsBadge(d.trip), isDetour(d.headsign) ? ' ⚠' : '', accessible(d.flags) ? ' ♿' : ''),
-        el('span', { class: 'bp' }, d.platform ? `Steig ${d.platform}` : ''),
+        el('span', { class: 'bp' }, platformLabel(d.trip, d.stop, d.platform, d.type)),
         el('span', { class: 'bm' }, depWhen(d, base, now, ''))));
     }
     col.append(rows);
@@ -3257,8 +3271,26 @@ function fitJourney(j) {
   if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 16 });
 }
 
+// Gleise der Einstiegs-Haltestellen beim KVV holen (einmal je Station und Minute), dann neu zeichnen
+const bayFetched = new Map();
+async function fetchJourneyBays(container) {
+  if (!state.rtBase || Math.abs(state.sim - wallNow()) > 120) return;
+  const stations = new Set();
+  for (const j of state.journeys.slice(0, 6)) for (const l of j.legs) if (l.type === 'ride') stations.add(state.stops[l.from][4] >= 0 ? state.stops[l.from][4] : l.from);
+  const todo = [...stations].filter((i) => Date.now() - (bayFetched.get(i) || 0) > 60000).slice(0, 6);
+  if (!todo.length) return;
+  for (const i of todo) bayFetched.set(i, Date.now());
+  let got = false;
+  await Promise.all(todo.map(async (i) => {
+    const k = await rtGet(`/api/stopevents?stop=${encodeURIComponent(state.stops[i][0])}`).catch(() => null);
+    for (const [t, b] of Object.entries((k && k.bay) || {})) { state.bays.set(bayKey(t, i), String(b)); got = true; }
+  }));
+  if (got && journeyBox === container && container.isConnected) renderJourneys(container);
+}
+
 function renderJourneys(container) {
   journeyBox = container;
+  fetchJourneyBays(container);
   container.replaceChildren();
   // Nur eine Verbindung ausgeklappt (die gewählte, sonst die erste), die anderen kompakt mit ihren Linien
   const open = state.journeys.includes(state.journey) ? state.journey : state.journeys[0];
@@ -3315,6 +3347,7 @@ function renderJourneys(container) {
         block.append(el('div', {},
           pill(leg.line, style, () => openLine(leg.line)), ' ',
           el('span', {}, depTime({ t: leg.dep, trip: leg.trip }), ` ${state.stops[leg.from][1]}`),
+          (() => { const lb = platformLabel(leg.trip, leg.from, state.stops[leg.from][5], leg.routeType); return lb ? el('span', { class: 'sub' }, ' · ', lb) : ''; })(),
           rtOf(leg.trip).canceled ? el('div', { class: 'sub warn' }, '⚠ Diese Fahrt fällt aus') : '',
           el('div', { class: 'sub' }, `Richtung ${cleanHeadsign(leg.line, leg.headsign)}${isDetour(leg.headsign) ? ' · ⚠ Umleitung/Ersatzverkehr' : ''}${accessible(leg.flags) ? ' · ♿' : ''}`),
           el('span', {}, depTime({ t: leg.arr, trip: leg.trip }), ` ${state.stops[leg.to][1]}`)));
