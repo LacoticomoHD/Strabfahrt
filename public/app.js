@@ -338,6 +338,11 @@ function writeHash() {
   if (state.list === 'route' && state.route.from && state.route.to) p.set('rt', `${specToLink(state.route.from)}~${specToLink(state.route.to)}`);
   // Offene Haltestelle auch als ?st=, damit sie sich auf dem iPhone als Lesezeichen/Home-Bildschirm speichern lässt
   const q = p.get('st') ? `?${new URLSearchParams({ st: p.get('st') })}` : '';
+  // Name für „Zum Home-Bildschirm“: bei offener Haltestelle deren Name statt STRABFAHRT
+  const stName = state.station !== null && state.stops[state.station] ? mapName(state.stops[state.station][1]) : null;
+  const am = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (am) am.setAttribute('content', stName || 'STRABFAHRT');
+  document.title = stName ? `${stName} · STRABFAHRT` : 'STRABFAHRT – Live-Karte für Bahnen und Busse im KVV';
   try { history.replaceState(null, '', `${location.pathname}${q}#${p}`); } catch { /* im eingebetteten Rahmen nicht erlaubt */ }
 }
 
