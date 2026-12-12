@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-12a",
+    "version": "3.35",
+    "date": "12.12.2026",
+    "title": "Haltestelle auf den Home-Bildschirm",
+    "neu": [
+      "iPhone und Android: Eine geöffnete Haltestelle oder Tafel lässt sich jetzt direkt auf den Home-Bildschirm legen („Teilen“ → „Zum Home-Bildschirm“). Beim Antippen öffnet sich dann genau diese Abfahrtstafel. Bisher landete man immer auf der Startseite"
+    ],
+    "geaendert": []
+  },
+  {
     "id": "2026-12-09a",
     "version": "3.34",
     "date": "09.12.2026",

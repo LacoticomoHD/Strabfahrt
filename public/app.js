@@ -309,7 +309,9 @@ function readHash() {
   try { return parseHash(); } catch { return null; }
 }
 function parseHash() {
-  const p = new URLSearchParams(location.hash.slice(1));
+  // Ansicht steht im Hash; Haltestelle und Tafel zusätzlich als ?st= / ?tafel=, weil iPhones beim
+  // „Zum Home-Bildschirm“ den Hash nicht zuverlässig mitspeichern
+  const p = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search.slice(1));
   const z = Number(p.get('z'));
   const lat = Number(p.get('lat'));
   const lon = Number(p.get('lon'));
@@ -324,7 +326,8 @@ function scheduleHash() {
 }
 function writeHash() {
   if (state.board && state.board.length) {
-    try { history.replaceState(null, '', `#${new URLSearchParams({ tafel: state.board.map((i) => state.stops[i][0]).join('~') })}`); } catch { /* eingebetteter Rahmen */ }
+    const tq = new URLSearchParams({ tafel: state.board.map((i) => state.stops[i][0]).join('~') });
+    try { history.replaceState(null, '', `${location.pathname}?${tq}#${tq}`); } catch { /* eingebetteter Rahmen */ }
     return;
   }
   const c = map.getCenter();
@@ -333,7 +336,9 @@ function writeHash() {
   if (ol.length) p.set('ol', ol.join(','));
   if (state.station !== null && state.stops[state.station]) p.set('st', state.stops[state.station][0]);
   if (state.list === 'route' && state.route.from && state.route.to) p.set('rt', `${specToLink(state.route.from)}~${specToLink(state.route.to)}`);
-  try { history.replaceState(null, '', `#${p}`); } catch { /* im eingebetteten Rahmen nicht erlaubt */ }
+  // Offene Haltestelle auch als ?st=, damit sie sich auf dem iPhone als Lesezeichen/Home-Bildschirm speichern lässt
+  const q = p.get('st') ? `?${new URLSearchParams({ st: p.get('st') })}` : '';
+  try { history.replaceState(null, '', `${location.pathname}${q}#${p}`); } catch { /* im eingebetteten Rahmen nicht erlaubt */ }
 }
 
 // ---------- Daten laden ----------

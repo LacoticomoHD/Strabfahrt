@@ -3,7 +3,6 @@
   "short_name": "STRABFAHRT",
   "description": "Live-Karte aller Bahnen und Busse im KVV-Netz, mit Abfahrten und Verbindungssuche",
   "lang": "de",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fcf8ef",
